@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Attention Skill",
+  "version": "1.0.0",
+  "description": "用 AI 一键分析当前网页的视觉注意力分布",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "downloads"
+  ],
+  "host_permissions": [
+    "http://localhost:5005/*",
+    "http://127.0.0.1:5005/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Attention Skill",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

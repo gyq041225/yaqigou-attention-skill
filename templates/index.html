@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attention Skill — 视觉注意力分析</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+        "Helvetica Neue", Arial, sans-serif;
+      background: #04070F;
+      color: #E8EEF8;
+      min-height: 100vh;
+      padding: 40px 20px 60px;
+      font-size: 14px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 48px; }
+    .brand {
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 8px 18px;
+      background: rgba(180, 215, 255, 0.04);
+      border: 1px solid rgba(180, 215, 255, 0.12);
+      border-radius: 999px;
+      font-size: 12px;
+      color: rgba(220, 230, 250, 0.7);
+      letter-spacing: 0.05em;
+      margin-bottom: 28px;
+    }
+    .brand-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #6FA8FF; box-shadow: 0 0 8px rgba(120, 180, 255, 0.7);
+    }
+    h1 {
+      font-family: "Cormorant Garamond", "EB Garamond", Georgia, serif;
+      font-size: 56px; font-weight: 400; line-height: 1.05;
+      letter-spacing: -0.02em; color: #F4F8FF; margin-bottom: 14px;
+    }
+    h1 .italic { font-style: italic; color: #BCD3F2; }
+    .sub {
+      font-size: 15px; color: rgba(220, 230, 250, 0.6);
+      max-width: 580px; margin: 0 auto; line-height: 1.7; font-weight: 300;
+    }
+    .drop {
+      border: 2px dashed rgba(180, 215, 255, 0.22);
+      border-radius: 14px; padding: 60px 24px;
+      text-align: center; cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+      background: rgba(180, 215, 255, 0.02);
+    }
+    .drop:hover, .drop.drag {
+      border-color: rgba(120, 180, 255, 0.6);
+      background: rgba(120, 180, 255, 0.05);
+    }
+    .drop-icon {
+      width: 48px; height: 48px; margin: 0 auto 20px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(120, 180, 255, 0.18), rgba(77, 124, 254, 0.18));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .drop-title {
+      font-size: 16px; color: #F4F8FF; font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .drop-hint {
+      font-size: 13px; color: rgba(220, 230, 250, 0.5);
+    }
+    .drop input { display: none; }
+    .btn-pick {
+      display: inline-block; margin-top: 16px;
+      padding: 10px 22px;
+      background: linear-gradient(135deg, #6FA8FF, #4D7CFE);
+      border-radius: 999px; color: #fff; font-size: 13px;
+      font-weight: 500; cursor: pointer; border: none;
+    }
+    .btn-pick:hover { transform: translateY(-1px); }
+
+    .loading {
+      text-align: center; padding: 60px 20px;
+      display: none;
+    }
+    .loading.show { display: block; }
+    .loader {
+      width: 40px; height: 40px;
+      border: 2px solid rgba(180, 215, 255, 0.18);
+      border-top-color: #6FA8FF;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin: 0 auto 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: rgba(220, 230, 250, 0.7); font-size: 14px; }
+
+    .result {
+      display: none;
+      margin-top: 40px;
+    }
+    .result.show { display: block; }
+    .heatmap-wrap {
+      background: rgba(180, 215, 255, 0.03);
+      border: 1px solid rgba(180, 215, 255, 0.12);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+    .heatmap-wrap img {
+      width: 100%; height: auto; display: block;
+      border-radius: 8px;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 14px; margin-bottom: 28px;
+    }
+    .metric {
+      padding: 22px 20px;
+      background: rgba(180, 215, 255, 0.04);
+      border: 1px solid rgba(180, 215, 255, 0.1);
+      border-radius: 12px;
+    }
+    .metric-label {
+      font-size: 11px; color: rgba(220, 230, 250, 0.55);
+      letter-spacing: 0.06em; text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .metric-value {
+      font-size: 32px; font-weight: 500; color: #F4F8FF;
+      font-family: "SF Mono", Menlo, monospace;
+      letter-spacing: -0.02em; margin-bottom: 6px;
+    }
+    .metric-hint {
+      font-size: 11px; color: rgba(220, 230, 250, 0.4);
+      line-height: 1.5;
+    }
+    .top3-wrap {
+      background: rgba(180, 215, 255, 0.03);
+      border: 1px solid rgba(180, 215, 255, 0.1);
+      border-radius: 12px;
+      padding: 22px 26px;
+      margin-bottom: 28px;
+    }
+    .top3-title {
+      font-size: 11px; color: rgba(220, 230, 250, 0.55);
+      letter-spacing: 0.06em; text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .top3 { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .top3 li {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 16px;
+      background: rgba(180, 215, 255, 0.04);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .top3-rank {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: rgba(120, 180, 255, 0.2); color: #BCD3F2;
+      font-weight: 600; font-size: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .top3-zone { flex: 1; color: #F4F8FF; }
+    .top3-ratio {
+      color: #BCD3F2; font-family: "SF Mono", Menlo, monospace;
+      letter-spacing: 0.02em;
+    }
+    .actions { display: flex; gap: 12px; justify-content: center; }
+    .btn-action {
+      padding: 12px 24px;
+      background: rgba(180, 215, 255, 0.06);
+      border: 1px solid rgba(180, 215, 255, 0.18);
+      border-radius: 999px;
+      color: #E8EEF8; font-size: 13px; cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s ease;
+    }
+    .btn-action:hover { background: rgba(180, 215, 255, 0.12); }
+    .btn-action.primary {
+      background: linear-gradient(135deg, #6FA8FF, #4D7CFE);
+      border-color: transparent;
+    }
+    .error {
+      display: none;
+      padding: 16px 20px; margin-top: 20px;
+      background: rgba(255, 122, 122, 0.08);
+      border: 1px solid rgba(255, 122, 122, 0.24);
+      border-radius: 8px;
+      color: #FFB8B8; font-size: 13px;
+    }
+    .error.show { display: block; }
+    footer {
+      text-align: center; margin-top: 60px;
+      font-size: 12px; color: rgba(220, 230, 250, 0.35);
+      font-family: "SF Mono", Menlo, monospace;
+    }
+    @media (max-width: 700px) {
+      h1 { font-size: 38px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Attention Skill · Local AI</span>
+      </div>
+      <h1>视觉注意力 <span class="italic">热力分析</span></h1>
+      <p class="sub">基于 Facebook DINO ViT 模型本地推理。上传任意界面截图，自动生成热力图与 4 项客观指标，验证设计的视觉层级。</p>
+    </header>
+
+    <div class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" />
+      <div class="drop-icon">↑</div>
+      <div class="drop-title">拖拽图片到这里，或点击上传</div>
+      <div class="drop-hint">支持 PNG / JPG，建议宽度 1200px 以上</div>
+      <button class="btn-pick" id="btn-pick">选择文件</button>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <div class="loading" id="loading">
+      <div class="loader"></div>
+      <div class="loading-text">AI 分析中（10–25 秒）...</div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="heatmap-wrap">
+        <img id="heatmap" alt="heatmap" />
+      </div>
+
+      <div class="grid">
+        <div class="metric">
+          <div class="metric-label">注意力熵</div>
+          <div class="metric-value" id="m-entropy">-</div>
+          <div class="metric-hint">越低 = 视觉越聚焦</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">中央密度比</div>
+          <div class="metric-value" id="m-center">-</div>
+          <div class="metric-hint">=1 均匀，&gt;1 重心偏中央</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">边缘忽视度</div>
+          <div class="metric-value" id="m-edge">-</div>
+          <div class="metric-hint">越高 = 边缘信息越被忽略</div>
+        </div>
+      </div>
+
+      <div class="top3-wrap">
+        <div class="top3-title">Top 3 注意力热点区</div>
+        <ul class="top3" id="top3"></ul>
+      </div>
+
+      <div class="actions">
+        <button class="btn-action" id="btn-download">下载热力图</button>
+        <button class="btn-action primary" id="btn-again">再分析一张</button>
+      </div>
+    </div>
+
+    <footer>本地服务 · localhost:5005 · 数据不离开你的电脑</footer>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const drop = $('drop');
+    const fileInput = $('file');
+    const loading = $('loading');
+    const result = $('result');
+    const errorBox = $('error');
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add('show');
+      loading.classList.remove('show');
+    }
+    function hideError() {
+      errorBox.classList.remove('show');
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function analyzeFile(file) {
+      hideError();
+      result.classList.remove('show');
+      drop.style.display = 'none';
+      loading.classList.add('show');
+
+      try {
+        const dataUrl = await fileToBase64(file);
+        const res = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_base64: dataUrl }),
+        });
+        if (!res.ok) throw new Error(`服务器返回 ${res.status}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        renderResult(data);
+      } catch (e) {
+        showError(`分析失败：${e.message}`);
+        drop.style.display = 'block';
+      } finally {
+        loading.classList.remove('show');
+      }
+    }
+
+    function renderResult(data) {
+      $('heatmap').src = `data:image/png;base64,${data.heatmap_base64}`;
+      const m = data.metrics;
+      $('m-entropy').textContent = m.entropy.toFixed(3);
+      $('m-center').textContent = m.center_density.toFixed(2);
+      $('m-edge').textContent = m.edge_neglect.toFixed(2);
+      const list = $('top3');
+      list.innerHTML = '';
+      m.top3.forEach(p => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span class="top3-rank">${p.rank}</span>
+          <span class="top3-zone">${p.zone}</span>
+          <span class="top3-ratio">${(p.ratio * 100).toFixed(1)}%</span>
+        `;
+        list.appendChild(li);
+      });
+      result.classList.add('show');
+    }
+
+    $('btn-pick').addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+    drop.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) analyzeFile(e.target.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(ev => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        drop.classList.add('drag');
+      });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        drop.classList.remove('drag');
+      });
+    });
+    drop.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        analyzeFile(file);
+      } else {
+        showError('请拖入图片文件');
+      }
+    });
+
+    $('btn-again').addEventListener('click', () => {
+      result.classList.remove('show');
+      drop.style.display = 'block';
+      fileInput.value = '';
+    });
+
+    $('btn-download').addEventListener('click', () => {
+      const src = $('heatmap').src;
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = `attention-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+  </script>
+</body>
+</html>

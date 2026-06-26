@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Attention Skill</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">Attention Skill</span>
+      </div>
+      <span class="brand-tag">v1.0</span>
+    </header>
+
+    <div class="server-status" id="server-status">
+      <span class="status-dot status-dot-checking"></span>
+      <span class="status-text">检查后端...</span>
+    </div>
+
+    <main class="app-main">
+      <section id="view-idle">
+        <p class="hint">一键分析当前页面的视觉注意力分布，得出热力图和 4 个客观指标。</p>
+        <button class="btn-primary" id="btn-analyze">分析当前页面</button>
+      </section>
+
+      <section id="view-loading" hidden>
+        <div class="loader"></div>
+        <p class="hint" id="loading-text">截图中...</p>
+      </section>
+
+      <section id="view-result" hidden>
+        <img class="result-img" id="result-img" alt="heatmap" />
+        <div class="metric-grid">
+          <div class="metric">
+            <span class="metric-label">注意力熵</span>
+            <span class="metric-value" id="m-entropy">-</span>
+            <span class="metric-hint">越低 = 越聚焦</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">中央密度</span>
+            <span class="metric-value" id="m-center">-</span>
+            <span class="metric-hint">=1 均匀，&gt;1 偏中央</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">边缘忽视度</span>
+            <span class="metric-value" id="m-edge">-</span>
+            <span class="metric-hint">越高 = 边缘越被忽略</span>
+          </div>
+        </div>
+
+        <div class="top3">
+          <span class="section-title">Top 3 热点区</span>
+          <ul class="top3-list" id="top3-list"></ul>
+        </div>
+
+        <div class="actions">
+          <button class="btn-ghost" id="btn-download">下载热力图</button>
+          <button class="btn-ghost" id="btn-restart">再分析一次</button>
+        </div>
+      </section>
+
+      <section id="view-error" hidden>
+        <p class="error-text" id="error-text"></p>
+        <button class="btn-ghost" id="btn-retry">重试</button>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      由本地 ViT 模型驱动 · localhost:5005
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
