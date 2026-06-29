@@ -61,21 +61,37 @@ cd attention-skill
 
 ### 2. 装依赖
 
+**macOS / Linux**:
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
-```
-
-首次安装会下载约 1GB 包（torch + transformers）。建议挂梯子或用国内镜像：
-
-```bash
 pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
+**Windows (PowerShell)**:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+首次安装会下载约 1GB 包（torch + transformers）。国内用户务必加上 `-i https://pypi.tuna.tsinghua.edu.cn/simple` 走清华源，否则会非常慢。
+
 ### 3. 启动后端
 
+**macOS / Linux**:
+
 ```bash
+python server.py
+```
+
+**Windows**:
+
+直接双击项目根目录的 `start-windows.bat`，或者在 PowerShell 跑：
+
+```powershell
 python server.py
 ```
 
@@ -108,6 +124,28 @@ python server.py
 ```bash
 python core.py 图片路径.png
 ```
+
+---
+
+## 日常启动速查
+
+### macOS / Linux
+
+```bash
+cd ~/Documents/yaqigou-attention-skill
+source venv/bin/activate
+python server.py
+```
+
+### Windows
+
+```powershell
+cd $HOME\Documents\yaqigou-attention-skill
+.\venv\Scripts\activate
+python server.py
+```
+
+或者直接双击 `start-windows.bat`。
 
 输出 `_attention.png` 文件 + 终端打印 4 个指标。
 
