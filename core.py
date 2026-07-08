@@ -71,7 +71,8 @@ def compute_saliency(image: Image.Image) -> Tuple[np.ndarray, np.ndarray]:
     """
     model, processor = _load_model()
 
-    img_array = np.array(image.convert("RGB"))
+    image = image.convert("RGB")
+    img_array = np.array(image)
     H, W = img_array.shape[:2]
 
     inputs = processor(images=image, return_tensors="pt")
